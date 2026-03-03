@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -70,8 +70,8 @@ export function PrivateMessagesModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl h-[600px] p-0 flex flex-col">
-        <DialogHeader className="px-6 py-4 border-b">
+      <DialogContent className="max-w-4xl h-[600px] p-0 flex flex-col overflow-hidden">
+        <DialogHeader className="px-6 py-4 border-b flex-shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Mail className="w-5 h-5" />
             Private Messages
@@ -81,6 +81,9 @@ export function PrivateMessagesModal({
               </Badge>
             )}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Send and receive private messages with your comrades
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 flex overflow-hidden">

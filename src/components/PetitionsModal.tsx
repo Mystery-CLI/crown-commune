@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -53,6 +53,9 @@ export function PetitionsModal({ isOpen, onClose }: PetitionsModalProps) {
             <Scroll className="w-5 h-5 text-primary" />
             Submit Petition to Royal Council
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Submit a petition to the Royal Council for review
+          </DialogDescription>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-4">

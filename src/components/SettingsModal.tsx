@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -65,6 +65,9 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-primary flex-shrink-0" />
             Kingdom Settings
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Customize your kingdom experience with audio, notifications, and display settings
+          </DialogDescription>
         </DialogHeader>
         
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4">

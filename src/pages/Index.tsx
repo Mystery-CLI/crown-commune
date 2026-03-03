@@ -153,6 +153,10 @@ const Index = () => {
         onEditMessage={editMessage}
         onDeleteMessage={deleteMessage}
         onToggleReaction={toggleReaction}
+        onSendPrivateMessage={(userId) => {
+          // This will be handled by the Sidebar's PrivateMessagesModal
+          console.log('Send private message to:', userId);
+        }}
       />
     );
   };

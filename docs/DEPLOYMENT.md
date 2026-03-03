@@ -29,10 +29,12 @@ Run the database migrations in order:
 
 ```bash
 # In Supabase SQL Editor, run these files in order:
-1. setup-database-safe.sql
+1. setup-database-safe.sql (UPDATED - includes bio and avatar_url)
 2. supabase/migrations/20250303000000_add_profile_customization.sql
 3. supabase/migrations/20250303000001_add_private_messages.sql
 ```
+
+**Important:** If you already ran `setup-database-safe.sql` before and are getting "database error" when adding users, run `fix-profiles-table.sql` to add the missing columns.
 
 Or use Supabase CLI:
 ```bash

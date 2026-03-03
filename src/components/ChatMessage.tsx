@@ -25,6 +25,7 @@ interface ChatMessageProps {
   onEdit?: (messageId: string, newContent: string) => void;
   onDelete?: (messageId: string) => void;
   onToggleReaction?: (messageId: string, emoji: string) => void;
+  onSendMessage?: (userId: string) => void;
   className?: string;
 }
 
@@ -36,6 +37,7 @@ export function ChatMessage({
   onEdit,
   onDelete,
   onToggleReaction,
+  onSendMessage,
   className 
 }: ChatMessageProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -236,6 +238,8 @@ export function ChatMessage({
       isOpen={showProfileModal}
       onClose={() => setShowProfileModal(false)}
       isOwnProfile={isOwn}
+      currentUserId={currentUserId}
+      onSendMessage={onSendMessage}
     />
   </>
   );

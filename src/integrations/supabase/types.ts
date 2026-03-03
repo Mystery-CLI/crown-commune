@@ -41,6 +41,33 @@ export type Database = {
         }
         Relationships: []
       }
+      comrades: {
+        Row: {
+          comrade_id: string
+          created_at: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          comrade_id: string
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comrade_id?: string
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       direct_message_channels: {
         Row: {
           created_at: string
@@ -145,6 +172,36 @@ export type Database = {
           },
         ]
       }
+      private_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_read: boolean
+          receiver_id: string
+          sender_id: string
+          updated_at: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          receiver_id: string
+          sender_id: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          receiver_id?: string
+          sender_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -242,8 +299,53 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      are_comrades: {
+        Args: { user1_id: string; user2_id: string }
+        Returns: boolean
+      }
       cleanup_typing_indicators: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      get_comrades: {
+        Args: { user_id: string }
+        Returns: {
+          comrade_id: string
+          comrade_username: string
+          comrade_avatar_url: string | null
+          comrade_rank: string
+          comrade_is_vip: boolean
+          status: string
+          is_online: boolean
+        }[]
+      }
+      get_conversation_partners: {
+        Args: { user_id: string }
+        Returns: {
+          partner_id: string
+          partner_username: string
+          partner_avatar_url: string | null
+          partner_rank: string
+          partner_is_vip: boolean
+          last_message_content: string | null
+          last_message_time: string | null
+          unread_count: number
+        }[]
+      }
+      get_pending_comrade_requests: {
+        Args: { user_id: string }
+        Returns: {
+          request_id: string
+          requester_id: string
+          requester_username: string
+          requester_avatar_url: string | null
+          requester_rank: string
+          requester_is_vip: boolean
+          created_at: string
+        }[]
+      }
+      mark_messages_as_read: {
+        Args: { p_sender_id: string; p_receiver_id: string }
         Returns: undefined
       }
       update_user_presence: {

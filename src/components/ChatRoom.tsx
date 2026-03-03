@@ -29,6 +29,7 @@ interface ChatRoomProps {
   onEditMessage?: (messageId: string, newContent: string) => void;
   onDeleteMessage?: (messageId: string) => void;
   onToggleReaction?: (messageId: string, emoji: string) => void;
+  onSendPrivateMessage?: (userId: string) => void;
 }
 
 export function ChatRoom({ 
@@ -43,7 +44,8 @@ export function ChatRoom({
   onlineUsers = new Set(),
   onEditMessage,
   onDeleteMessage,
-  onToggleReaction
+  onToggleReaction,
+  onSendPrivateMessage
 }: ChatRoomProps) {
   const [messageContent, setMessageContent] = useState("");
   const [isDecreeMode, setIsDecreeMode] = useState(false);
@@ -179,6 +181,7 @@ export function ChatRoom({
             onEdit={onEditMessage}
             onDelete={onDeleteMessage}
             onToggleReaction={onToggleReaction}
+            onSendMessage={onSendPrivateMessage}
           />
         ))}
         

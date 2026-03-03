@@ -6,11 +6,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { MedievalAvatar, getAvatarType } from "./MedievalAvatar";
-import { Crown, Shield, Calendar, Sparkles, X, Mail } from "lucide-react";
+import { Crown, Shield, Calendar, Sparkles, X, Mail, UserPlus } from "lucide-react";
 import { RANKS } from "@/types";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "./LoadingSpinner";
 import { Link } from "react-router-dom";
+import { useComrades } from "@/hooks/useComrades";
+import { toast } from "sonner";
 
 interface ProfileViewModalProps {
   userId: string | null;
@@ -18,6 +20,7 @@ interface ProfileViewModalProps {
   onClose: () => void;
   isOwnProfile?: boolean;
   onSendMessage?: (userId: string) => void;
+  currentUserId?: string;
 }
 
 interface ProfileData {
@@ -30,15 +33,70 @@ interface ProfileData {
   created_at: string;
 }
 
-export function ProfileViewModal({ userId, isOpen, onClose, isOwnProfile = false, onSendMessage }: ProfileViewModalProps) {
+export function ProfileViewModal({ userId, isOpen, onClose, isOwnProfile = false, onSendMessage, currentUserId }: ProfileViewModalProps) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isComrade, setIsComrade] = useState(false);
+  const [hasPendingRequest, setHasPendingRequest] = useState(false);
+  const [checkingComrade, setCheckingComrade] = useState(false);
+  
+  const { sendComradeRequest, areComrades } = useComrades(currentUserId);
 
   useEffect(() => {
     if (userId && isOpen) {
       loadProfile();
+      if (!isOwnProfile && currentUserId) {
+        checkComradeStatus();
+      }
     }
-  }, [userId, isOpen]);
+  }, [userId, isOpen, currentUserId, isOwnProfile]);
+
+  const checkComradeStatus = async () => {
+    if (!userId || !currentUserId || isOwnProfile) {
+      setIsComrade(false);
+      setCheckingComrade(false);
+      return;
+    }
+    
+    setCheckingComrade(true);
+    try {
+      // Check if already comrades
+      const comradeStatus = await areComrades(userId);
+      setIsComrade(comradeStatus);
+      
+      // Check if there's a pending request
+      if (!comradeStatus) {
+        const { data, error } = await supabase
+          .from('comrades')
+          .select('status')
+          .or(`and(user_id.eq.${currentUserId},comrade_id.eq.${userId}),and(user_id.eq.${userId},comrade_id.eq.${currentUserId})`)
+          .single();
+        
+        if (!error && data) {
+          setHasPendingRequest(data.status === 'pending');
+        } else {
+          setHasPendingRequest(false);
+        }
+      }
+    } catch (error) {
+      console.error('Error checking comrade status:', error);
+      setIsComrade(false);
+      setHasPendingRequest(false);
+    } finally {
+      setCheckingComrade(false);
+    }
+  };
+
+  const handleAddComrade = async () => {
+    if (!userId) return;
+    try {
+      await sendComradeRequest(userId);
+      setHasPendingRequest(true);
+      toast.success('Comrade request sent!');
+    } catch (error) {
+      console.error('Error sending comrade request:', error);
+    }
+  };
 
   const loadProfile = async () => {
     if (!userId) return;
@@ -208,18 +266,46 @@ export function ProfileViewModal({ userId, isOpen, onClose, isOwnProfile = false
           ) : (
             <>
               <Separator className="my-4" />
-              <Button 
-                className="w-full gap-2" 
-                onClick={() => {
-                  if (onSendMessage && userId) {
-                    onSendMessage(userId);
-                    onClose();
-                  }
-                }}
-              >
-                <Mail className="w-4 h-4" />
-                Send Private Message
-              </Button>
+              <div className="space-y-2">
+                {!isComrade && !hasPendingRequest && (
+                  <Button 
+                    className="w-full gap-2"
+                    variant="outline"
+                    onClick={handleAddComrade}
+                    disabled={checkingComrade}
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    Add as Comrade
+                  </Button>
+                )}
+                {hasPendingRequest && !isComrade && (
+                  <Button 
+                    className="w-full gap-2"
+                    variant="outline"
+                    disabled
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    Request Pending
+                  </Button>
+                )}
+                <Button 
+                  className="w-full gap-2" 
+                  onClick={() => {
+                    if (!isComrade) {
+                      toast.error('You must be comrades to send messages');
+                      return;
+                    }
+                    if (onSendMessage && userId) {
+                      onSendMessage(userId);
+                      onClose();
+                    }
+                  }}
+                  disabled={!isComrade}
+                >
+                  <Mail className="w-4 h-4" />
+                  {isComrade ? 'Send Private Message' : 'Add as Comrade to Message'}
+                </Button>
+              </div>
             </>
           )}
         </div>

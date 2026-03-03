@@ -7,6 +7,7 @@ import { MedievalAvatar, getAvatarType } from "./MedievalAvatar";
 import { Link } from "react-router-dom";
 import { ProfileViewModal } from "./ProfileViewModal";
 import { PrivateMessagesModal } from "./PrivateMessagesModal";
+import { ComradesModal } from "./ComradesModal";
 import { 
   Crown, 
   Shield, 
@@ -19,7 +20,8 @@ import {
   Menu,
   X,
   User,
-  Mail
+  Mail,
+  UserPlus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -50,6 +52,7 @@ export function Sidebar({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [isPrivateMessagesOpen, setIsPrivateMessagesOpen] = useState(false);
+  const [isComradesOpen, setIsComradesOpen] = useState(false);
   const [initialMessagePartnerId, setInitialMessagePartnerId] = useState<string | undefined>();
   
   // Get unread message count
@@ -118,7 +121,12 @@ export function Sidebar({
       {/* User Profile */}
       {!isCollapsed && (
         <button
-          onClick={() => setShowProfileModal(true)}
+          onClick={() => {
+            if (isMobile) {
+              setIsOpen(false); // Close mobile sidebar
+            }
+            setShowProfileModal(true);
+          }}
           className="w-full p-4 border-b border-sidebar-border bg-throne-gradient hover:bg-throne-gradient/80 transition-colors text-left"
         >
           <div className="space-y-3">
@@ -148,7 +156,12 @@ export function Sidebar({
       {/* Collapsed user indicator */}
       {isCollapsed && (
         <button
-          onClick={() => setShowProfileModal(true)}
+          onClick={() => {
+            if (isMobile) {
+              setIsOpen(false); // Close mobile sidebar
+            }
+            setShowProfileModal(true);
+          }}
           className="w-full p-2 border-b border-sidebar-border bg-throne-gradient hover:bg-throne-gradient/80 transition-colors"
         >
           {getAvatarType(currentUser.avatar) ? (
@@ -406,7 +419,37 @@ export function Sidebar({
             isCollapsed ? "justify-center p-2" : "justify-start"
           )}
           size="sm"
-          onClick={() => setIsPrivateMessagesOpen(true)}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (isMobile) {
+              setIsOpen(false);
+            }
+            setIsComradesOpen(true);
+          }}
+          type="button"
+          title={isCollapsed ? "Comrades" : undefined}
+        >
+          <UserPlus className="w-4 h-4" />
+          {!isCollapsed && "Comrades"}
+        </Button>
+        
+        <Button 
+          variant="ghost" 
+          className={cn(
+            "w-full gap-3 relative",
+            isCollapsed ? "justify-center p-2" : "justify-start"
+          )}
+          size="sm"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (isMobile) {
+              setIsOpen(false);
+            }
+            setIsPrivateMessagesOpen(true);
+          }}
+          type="button"
           title={isCollapsed ? "Private Messages" : undefined}
         >
           <Mail className="w-4 h-4" />
@@ -415,7 +458,7 @@ export function Sidebar({
             <Badge 
               variant="destructive" 
               className={cn(
-                "text-xs h-5 min-w-5 flex items-center justify-center",
+                "text-xs h-5 min-w-5 flex items-center justify-center pointer-events-none",
                 isCollapsed ? "absolute -top-1 -right-1" : "ml-auto"
               )}
             >
@@ -431,7 +474,15 @@ export function Sidebar({
             isCollapsed ? "justify-center p-2" : "justify-start"
           )}
           size="sm"
-          onClick={() => setIsPetitionsOpen(true)}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (isMobile) {
+              setIsOpen(false); // Close mobile sidebar
+            }
+            setIsPetitionsOpen(true);
+          }}
+          type="button"
           title={isCollapsed ? "Petitions" : undefined}
         >
           <Scroll className="w-4 h-4" />
@@ -445,7 +496,15 @@ export function Sidebar({
             isCollapsed ? "justify-center p-2" : "justify-start"
           )}
           size="sm"
-          onClick={() => setIsSettingsOpen(true)}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (isMobile) {
+              setIsOpen(false); // Close mobile sidebar
+            }
+            setIsSettingsOpen(true);
+          }}
+          type="button"
           title={isCollapsed ? "Settings" : undefined}
         >
           <Settings className="w-4 h-4" />
@@ -469,53 +528,52 @@ export function Sidebar({
     </div>
   );
   
-  if (isMobile) {
-    return (
-      <>
-        {/* Mobile trigger button */}
-        <Button
-          variant="outline"
-          size="icon"
-          className="fixed top-4 left-4 z-50 md:hidden"
-          onClick={() => setIsOpen(true)}
-        >
-          <Menu className="h-4 w-4" />
-        </Button>
-        
-        {/* Mobile overlay */}
-        {isOpen && (
-          <div className="fixed inset-0 z-40 md:hidden">
-            <div 
-              className="absolute inset-0 bg-black/50" 
-              onClick={() => setIsOpen(false)}
-            />
-            <div className="relative w-80 h-full bg-sidebar">
-              {/* Close button */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-4 right-4 z-10"
-                onClick={() => setIsOpen(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-              {sidebarContent}
-            </div>
-          </div>
-        )}
-      </>
-    );
-  }
-  
   return (
     <>
-      <div className={cn(
-        "hidden md:block transition-all duration-300",
-        isCollapsed ? "w-16" : "w-80"
-      )}>
-        {sidebarContent}
-      </div>
+      {isMobile ? (
+        <>
+          {/* Mobile trigger button */}
+          <Button
+            variant="outline"
+            size="icon"
+            className="fixed top-4 left-4 z-50 md:hidden"
+            onClick={() => setIsOpen(true)}
+          >
+            <Menu className="h-4 w-4" />
+          </Button>
+          
+          {/* Mobile overlay */}
+          {isOpen && (
+            <div className="fixed inset-0 z-40 md:hidden">
+              <div 
+                className="absolute inset-0 bg-black/50" 
+                onClick={() => setIsOpen(false)}
+              />
+              <div className="relative w-80 h-full bg-sidebar">
+                {/* Close button */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute top-4 right-4 z-10"
+                  onClick={() => setIsOpen(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+                {sidebarContent}
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className={cn(
+          "hidden md:block transition-all duration-300",
+          isCollapsed ? "w-16" : "w-80"
+        )}>
+          {sidebarContent}
+        </div>
+      )}
       
+      {/* Modals - rendered for both mobile and desktop */}
       <PetitionsModal 
         isOpen={isPetitionsOpen} 
         onClose={() => setIsPetitionsOpen(false)} 
@@ -529,6 +587,13 @@ export function Sidebar({
         isOpen={showProfileModal}
         onClose={() => setShowProfileModal(false)}
         isOwnProfile={true}
+        onSendMessage={handleSendMessage}
+        currentUserId={currentUser.id}
+      />
+      <ComradesModal
+        isOpen={isComradesOpen}
+        onClose={() => setIsComradesOpen(false)}
+        userId={currentUser.id}
         onSendMessage={handleSendMessage}
       />
       <PrivateMessagesModal
