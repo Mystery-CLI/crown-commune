@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { RANKS } from "@/types";
 import { toast } from "sonner";
@@ -41,8 +41,12 @@ interface Message {
     username: string;
     rank: string;
     is_vip: boolean;
+    avatar_url?: string | null;
   };
 }
+
+// Profile cache to avoid stale closures
+const profileCache = new Map<string, { username: string; rank: string; is_vip: boolean; avatar_url?: string | null }>();
 
 export const useRealChat = (userId: string | undefined) => {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -51,15 +55,27 @@ export const useRealChat = (userId: string | undefined) => {
   const [activeChannelId, setActiveChannelId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   
+  // Use ref to avoid stale closures in real-time subscriptions
+  const messagesRef = useRef<Message[]>([]);
+  
+  // Keep ref in sync with state
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+  
   // Enhanced features
   const { presenceList, onlineUsers, setUserStatus } = usePresence(userId);
   const { typingUsers, startTyping, stopTyping } = useTypingIndicator(activeChannelId, userId);
   const messageIds = messages.map(m => m.id);
   const { reactions, toggleReaction } = useMessageReactions(messageIds, userId);
 
-  // Fetch user profile
+  // Fetch user profile with retry logic
   useEffect(() => {
     if (!userId) return;
+
+    let retryCount = 0;
+    const maxRetries = 3;
+    const retryDelay = 1000; // 1 second
 
     const fetchProfile = async () => {
       const { data, error } = await supabase
@@ -69,10 +85,68 @@ export const useRealChat = (userId: string | undefined) => {
         .single();
 
       if (error) {
-        console.error('Error fetching profile:', error);
-        toast.error('Failed to load profile');
+        if (import.meta.env.DEV) {
+          console.error('Error fetching profile:', error);
+        }
+        
+        // If profile doesn't exist and we haven't exceeded retries, try again
+        if (error.code === 'PGRST116' && retryCount < maxRetries) {
+          retryCount++;
+          if (import.meta.env.DEV) {
+            console.log(`Profile not found, retrying (${retryCount}/${maxRetries})...`);
+          }
+          setTimeout(fetchProfile, retryDelay);
+          return;
+        }
+        
+        // If profile still doesn't exist after retries, try to create it
+        if (error.code === 'PGRST116') {
+          if (import.meta.env.DEV) {
+            console.log('Profile not found after retries, attempting to create...');
+          }
+          await createProfile();
+        } else {
+          toast.error('Failed to load profile');
+        }
       } else {
         setProfile(data);
+      }
+    };
+
+    const createProfile = async () => {
+      try {
+        // Get user email from auth
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        const username = user.user_metadata?.username || user.email?.split('@')[0] || 'User';
+        
+        const { data, error } = await supabase
+          .from('profiles')
+          .insert({
+            user_id: userId,
+            username,
+            rank: 'peasant',
+            xp: 0,
+            is_vip: false,
+            remaining_decrees: 3
+          })
+          .select()
+          .single();
+
+        if (error) {
+          if (import.meta.env.DEV) {
+            console.error('Error creating profile:', error);
+          }
+          toast.error('Failed to create profile. Please try logging out and back in.');
+        } else {
+          setProfile(data);
+          toast.success('Welcome to the kingdom!');
+        }
+      } catch (err) {
+        if (import.meta.env.DEV) {
+          console.error('Error in createProfile:', err);
+        }
       }
     };
 
@@ -88,12 +162,24 @@ export const useRealChat = (userId: string | undefined) => {
         .order('min_rank_level', { ascending: true });
 
       if (error) {
-        console.error('Error fetching channels:', error);
-        toast.error('Failed to load channels');
+        if (import.meta.env.DEV) {
+          console.error('Error fetching channels:', error);
+        }
+        // Only show error if it's not just an empty table
+        if (error.code !== 'PGRST116' && error.code !== '42P01') {
+          toast.error('Failed to load channels');
+        } else if (error.code === '42P01') {
+          toast.error('Database not set up. Please run the setup SQL script.');
+        }
       } else {
         setChannels(data || []);
         if (data && data.length > 0) {
           setActiveChannelId(data[0].id);
+        } else {
+          // No channels exist yet
+          if (import.meta.env.DEV) {
+            console.warn('No channels found. Please run the database setup script.');
+          }
         }
       }
       setLoading(false);
@@ -119,28 +205,67 @@ export const useRealChat = (userId: string | undefined) => {
           created_at,
           edited_at,
           is_deleted,
-          reply_to_id,
-          profiles:user_id (
-            user_id,
-            username,
-            rank,
-            is_vip
-          )
+          reply_to_id
         `)
         .eq('channel_id', activeChannelId)
+        .eq('is_deleted', false)
         .order('created_at', { ascending: false })
         .limit(50);
 
       if (messagesError) {
-        console.error('Error fetching messages:', messagesError);
-        toast.error('Failed to load messages');
+        if (import.meta.env.DEV) {
+          console.error('Error fetching messages:', messagesError);
+        }
+        // Don't show error toast if it's just an empty table
+        if (messagesError.code !== 'PGRST116') {
+          toast.error('Failed to load messages');
+        }
+        setMessages([]);
         return;
       }
 
-      // Reverse to show oldest first and map profiles correctly
-      const messagesWithProfiles = (messagesData || []).reverse().map(message => ({
+      // If no messages, just set empty array
+      if (!messagesData || messagesData.length === 0) {
+        setMessages([]);
+        return;
+      }
+
+      // Fetch profiles for all unique user IDs
+      const userIds = [...new Set(messagesData.map(m => m.user_id))];
+      const { data: profilesData } = await supabase
+        .from('profiles')
+        .select('user_id, username, rank, is_vip, avatar_url')
+        .in('user_id', userIds);
+
+      // Create a map of user_id to profile
+      const profilesMap = new Map();
+      if (profilesData) {
+        profilesData.forEach(profile => {
+          profilesMap.set(profile.user_id, {
+            username: profile.username,
+            rank: profile.rank,
+            is_vip: profile.is_vip,
+            avatar_url: profile.avatar_url
+          });
+          // Also cache in global cache
+          profileCache.set(profile.user_id, {
+            username: profile.username,
+            rank: profile.rank,
+            is_vip: profile.is_vip,
+            avatar_url: profile.avatar_url
+          });
+        });
+      }
+
+      // Reverse to show oldest first and attach profiles
+      const messagesWithProfiles = messagesData.reverse().map(message => ({
         ...message,
-        profiles: message.profiles as any
+        profiles: profilesMap.get(message.user_id) || {
+          username: 'Unknown User',
+          rank: 'peasant',
+          is_vip: false,
+          avatar_url: null
+        }
       }));
 
       setMessages(messagesWithProfiles);
@@ -151,6 +276,7 @@ export const useRealChat = (userId: string | undefined) => {
     // Subscribe to real-time updates with optimized profile handling
     const channel = supabase
       .channel(`messages_${activeChannelId}`)
+      // Listen for new messages
       .on('postgres_changes', 
         { 
           event: 'INSERT', 
@@ -159,40 +285,72 @@ export const useRealChat = (userId: string | undefined) => {
           filter: `channel_id=eq.${activeChannelId}`
         }, 
         async (payload) => {
-          // Try to get profile from cache first (existing messages)
-          const existingProfile = messages.find(m => m.user_id === payload.new.user_id)?.profiles;
+          // Use profile cache to avoid stale closure issues
+          let profileData = profileCache.get(payload.new.user_id);
           
-          if (existingProfile) {
-            // Use cached profile for better performance
-            const messageWithProfile: Message = {
-              id: payload.new.id,
-              channel_id: payload.new.channel_id,
-              user_id: payload.new.user_id,
-              content: payload.new.content,
-              is_decree: payload.new.is_decree,
-              created_at: payload.new.created_at,
-              profiles: existingProfile
-            };
-            setMessages(prev => [...prev, messageWithProfile]);
-          } else {
+          if (!profileData) {
             // Fetch profile only if not in cache
-            const { data: profileData } = await supabase
+            const { data } = await supabase
               .from('profiles')
-              .select('user_id, username, rank, is_vip')
+              .select('user_id, username, rank, is_vip, avatar_url')
               .eq('user_id', payload.new.user_id)
               .single();
 
-            const messageWithProfile: Message = {
-              id: payload.new.id,
-              channel_id: payload.new.channel_id,
-              user_id: payload.new.user_id,
-              content: payload.new.content,
-              is_decree: payload.new.is_decree,
-              created_at: payload.new.created_at,
-              profiles: profileData || undefined
-            };
-            setMessages(prev => [...prev, messageWithProfile]);
+            if (data) {
+              profileData = {
+                username: data.username,
+                rank: data.rank,
+                is_vip: data.is_vip,
+                avatar_url: data.avatar_url
+              };
+              profileCache.set(payload.new.user_id, profileData);
+            }
           }
+
+          const messageWithProfile: Message = {
+            id: payload.new.id,
+            channel_id: payload.new.channel_id,
+            user_id: payload.new.user_id,
+            content: payload.new.content,
+            is_decree: payload.new.is_decree,
+            created_at: payload.new.created_at,
+            profiles: profileData
+          };
+          
+          setMessages(prev => [...prev, messageWithProfile]);
+        }
+      )
+      // Listen for message updates (edits)
+      .on('postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'messages',
+          filter: `channel_id=eq.${activeChannelId}`
+        },
+        (payload) => {
+          setMessages(prev => prev.map(msg => 
+            msg.id === payload.new.id
+              ? {
+                  ...msg,
+                  content: payload.new.content,
+                  edited_at: payload.new.edited_at,
+                  is_deleted: payload.new.is_deleted
+                }
+              : msg
+          ));
+        }
+      )
+      // Listen for message deletes
+      .on('postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'messages',
+          filter: `channel_id=eq.${activeChannelId}`
+        },
+        (payload) => {
+          setMessages(prev => prev.filter(msg => msg.id !== payload.old.id));
         }
       )
       .subscribe();
@@ -216,13 +374,17 @@ export const useRealChat = (userId: string | undefined) => {
         .eq('user_id', userId); // Only allow editing own messages
 
       if (error) {
-        console.error('Error editing message:', error);
+        if (import.meta.env.DEV) {
+          console.error('Error editing message:', error);
+        }
         toast.error('Failed to edit message');
       } else {
         toast.success('Message edited');
       }
     } catch (error) {
-      console.error('Error editing message:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error editing message:', error);
+      }
       toast.error('Failed to edit message');
     }
   };
@@ -238,13 +400,17 @@ export const useRealChat = (userId: string | undefined) => {
         .eq('user_id', userId); // Only allow deleting own messages
 
       if (error) {
-        console.error('Error deleting message:', error);
+        if (import.meta.env.DEV) {
+          console.error('Error deleting message:', error);
+        }
         toast.error('Failed to delete message');
       } else {
         toast.success('Message deleted');
       }
     } catch (error) {
-      console.error('Error deleting message:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error deleting message:', error);
+      }
       toast.error('Failed to delete message');
     }
   };
@@ -269,7 +435,9 @@ export const useRealChat = (userId: string | undefined) => {
         });
 
       if (error) {
-        console.error('Error sending message:', error);
+        if (import.meta.env.DEV) {
+          console.error('Error sending message:', error);
+        }
         toast.error('Failed to send message');
         return;
       }
@@ -282,14 +450,18 @@ export const useRealChat = (userId: string | undefined) => {
           .eq('user_id', userId);
 
         if (updateError) {
-          console.error('Error updating decrees:', updateError);
+          if (import.meta.env.DEV) {
+            console.error('Error updating decrees:', updateError);
+          }
         } else {
           setProfile(prev => prev ? { ...prev, remaining_decrees: prev.remaining_decrees - 1 } : null);
           toast.success("Royal decree sent!");
         }
       }
     } catch (error) {
-      console.error('Error sending message:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error sending message:', error);
+      }
       toast.error('Failed to send message');
     }
   };

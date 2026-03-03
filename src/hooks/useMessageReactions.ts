@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -19,6 +19,12 @@ interface ReactionSummary {
 
 export const useMessageReactions = (messageIds: string[], userId: string | undefined) => {
   const [reactions, setReactions] = useState<Record<string, ReactionSummary[]>>({});
+  const messageIdsRef = useRef<string[]>([]);
+
+  // Keep ref in sync
+  useEffect(() => {
+    messageIdsRef.current = messageIds;
+  }, [messageIds]);
 
   useEffect(() => {
     if (messageIds.length === 0) return;
@@ -30,7 +36,9 @@ export const useMessageReactions = (messageIds: string[], userId: string | undef
         .in('message_id', messageIds);
 
       if (error) {
-        console.error('Error fetching reactions:', error);
+        if (import.meta.env.DEV) {
+          console.error('Error fetching reactions:', error);
+        }
         return;
       }
 
@@ -61,18 +69,87 @@ export const useMessageReactions = (messageIds: string[], userId: string | undef
 
     fetchReactions();
 
-    // Subscribe to real-time updates
+    // Subscribe to real-time updates with optimized handling
     const channel = supabase
       .channel('message_reactions')
       .on('postgres_changes', 
         { 
-          event: '*', 
+          event: 'INSERT', 
           schema: 'public', 
-          table: 'message_reactions',
-          filter: `message_id=in.(${messageIds.join(',')})`
+          table: 'message_reactions'
         }, 
-        () => {
-          fetchReactions(); // Refetch on any change
+        (payload) => {
+          const newReaction = payload.new as Reaction;
+          // Only process if it's for a message we're tracking
+          if (!messageIdsRef.current.includes(newReaction.message_id)) return;
+
+          setReactions(prev => {
+            const messageReactions = prev[newReaction.message_id] || [];
+            const emojiReaction = messageReactions.find(r => r.emoji === newReaction.emoji);
+
+            if (emojiReaction) {
+              // Update existing emoji reaction
+              return {
+                ...prev,
+                [newReaction.message_id]: messageReactions.map(r =>
+                  r.emoji === newReaction.emoji
+                    ? {
+                        ...r,
+                        count: r.count + 1,
+                        users: [...r.users, newReaction.user_id],
+                        hasUserReacted: r.hasUserReacted || newReaction.user_id === userId
+                      }
+                    : r
+                )
+              };
+            } else {
+              // Add new emoji reaction
+              return {
+                ...prev,
+                [newReaction.message_id]: [
+                  ...messageReactions,
+                  {
+                    emoji: newReaction.emoji,
+                    count: 1,
+                    users: [newReaction.user_id],
+                    hasUserReacted: newReaction.user_id === userId
+                  }
+                ]
+              };
+            }
+          });
+        }
+      )
+      .on('postgres_changes', 
+        { 
+          event: 'DELETE', 
+          schema: 'public', 
+          table: 'message_reactions'
+        }, 
+        (payload) => {
+          const deletedReaction = payload.old as Reaction;
+          // Only process if it's for a message we're tracking
+          if (!messageIdsRef.current.includes(deletedReaction.message_id)) return;
+
+          setReactions(prev => {
+            const messageReactions = prev[deletedReaction.message_id] || [];
+            
+            return {
+              ...prev,
+              [deletedReaction.message_id]: messageReactions
+                .map(r =>
+                  r.emoji === deletedReaction.emoji
+                    ? {
+                        ...r,
+                        count: r.count - 1,
+                        users: r.users.filter(u => u !== deletedReaction.user_id),
+                        hasUserReacted: r.hasUserReacted && deletedReaction.user_id !== userId
+                      }
+                    : r
+                )
+                .filter(r => r.count > 0) // Remove reactions with 0 count
+            };
+          });
         }
       )
       .subscribe();
@@ -105,7 +182,9 @@ export const useMessageReactions = (messageIds: string[], userId: string | undef
         }
       }
     } catch (error) {
-      console.error('Error adding reaction:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error adding reaction:', error);
+      }
       toast.error('Failed to add reaction');
     }
   };
@@ -125,7 +204,9 @@ export const useMessageReactions = (messageIds: string[], userId: string | undef
         throw error;
       }
     } catch (error) {
-      console.error('Error removing reaction:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error removing reaction:', error);
+      }
       toast.error('Failed to remove reaction');
     }
   };

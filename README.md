@@ -1,162 +1,184 @@
 # 🏰 Royal Kingdom Chat
 
-A medieval-themed real-time chat application built with React, TypeScript, and Supabase.
+A medieval-themed real-time chat application with gamified rank progression, private messaging, and social features.
+
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![React](https://img.shields.io/badge/React-18-blue)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
+![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-green)
 
 ## ✨ Features
 
-### 🎭 **Royal Hierarchy System**
-- **9 Rank Tiers**: From Peasant to King, each with unique privileges
-- **XP Progression**: Gain experience and advance through the ranks
-- **VIP Status**: Earl+ ranks unlock exclusive features
-
-### 💬 **Real-time Chat**
-- **Live Messaging**: Powered by Supabase real-time subscriptions
-- **Channel Types**: Public, VIP, and Exclusive channels
-- **Royal Decrees**: VIP members can send highlighted decree messages
-- **Rank-based Access**: Higher ranks unlock exclusive channels
-
-### 🎨 **Medieval Design**
-- **Royal Theme**: Gold, purple, and deep blue color palette
-- **Custom Fonts**: Cinzel display font and Crimson Text serif
-- **Visual Effects**: Glowing animations, gradients, and royal shadows
-- **Responsive**: Mobile-friendly medieval interface
-
-### 🔐 **Authentication & Security**
-- **Secure Auth**: Email/password authentication via Supabase
-- **Row Level Security**: Database policies protect user data
-- **Real-time Profiles**: User profiles with ranks, XP, and VIP status
+- 🏰 **Medieval Theme** - Immersive kingdom experience with 9 rank tiers
+- 💬 **Real-time Chat** - Public channels and private messaging
+- 👤 **User Profiles** - Customizable avatars, bios, and progression
+- 🎨 **19 Unique Avatars** - Medieval-themed character designs
+- 🌙 **Dark Mode** - Full dark theme support
+- 📱 **Responsive Design** - Works on desktop and mobile
+- 🔒 **Secure** - Row-level security and encrypted connections
+- ⚡ **Real-time Updates** - Instant message delivery
 
 ## 🚀 Quick Start
 
-1. **Sign Up**: Create your royal account at `/auth`
-2. **Choose Your Name**: Pick a username worthy of the kingdom
-3. **Join Channels**: Start chatting in public realms
-4. **Gain XP**: Participate to advance your rank
-5. **Unlock VIP**: Reach Earl rank for exclusive privileges
+### Prerequisites
 
-## 🎯 User Ranks
+- Node.js 18 or higher
+- npm or yarn
+- Supabase account
 
-| Rank | Level | XP Required | VIP Status | Special Privileges |
-|------|-------|-------------|------------|-------------------|
-| Peasant | 1 | 0+ | ❌ | Basic Chat |
-| Citizen | 2 | 2,001+ | ❌ | Join Factions |
-| Knight | 3 | 4,801+ | ❌ | Create Petitions |
-| Baron | 4 | 10,001+ | ❌ | Message Intermediary |
-| Earl | 5 | 18,001+ | ✅ | VIP Access, 3 Decrees/month |
-| Marquis | 6 | 32,001+ | ✅ | Host Events, 5 Decrees/month |
-| Duke | 7 | 60,001+ | ✅ | Royal Chambers, 7 Decrees/month |
-| Prince | 8 | 100,001+ | ✅ | Kingdom Influence, 10 Decrees/month |
-| King | 9 | 200,001+ | ✅ | Ultimate Authority, Unlimited Decrees |
+### Installation
 
-## 🛠 Tech Stack
+1. Clone the repository:
+```bash
+git clone <your-repo-url>
+cd royal-kingdom-chat
+```
 
-- **Frontend**: React 18, TypeScript, Tailwind CSS
-- **Backend**: Supabase (Database, Auth, Real-time)
-- **Build Tool**: Vite
-- **UI Components**: Radix UI + Custom Components
-- **Routing**: React Router v6
-- **State Management**: React Hooks
+2. Install dependencies:
+```bash
+npm install
+```
 
-## 📱 Features Overview
+3. Create `.env` file:
+```env
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
 
-### Authentication
-- Email/password login and signup
-- Automatic profile creation with trigger functions
-- Secure session management
+4. Set up database:
+   - Run `setup-database-safe.sql` in Supabase SQL Editor
+   - Run migrations in `supabase/migrations/` folder
 
-### Real-time Chat
-- Live message updates across all clients
-- Channel-based conversations
-- User presence and typing indicators
-
-### VIP System
-- Royal decree highlighting and pinning
-- Exclusive channel access
-- Enhanced visual effects for VIP users
-
-## 🎨 Design System
-
-The app uses a comprehensive medieval design system with:
-- **Colors**: Royal gold primary, noble purple accents
-- **Typography**: Medieval serif fonts (Cinzel + Crimson Text)
-- **Components**: Custom button variants, badges, and effects
-- **Animations**: Subtle glows, shimmers, and transitions
-
-## 🗄 Database Schema
-
-- **profiles**: User data with ranks, XP, VIP status
-- **channels**: Chat rooms with rank restrictions
-- **messages**: Chat messages with decree support
-- **RLS Policies**: Secure data access controls
-
----
-
-## Project info
-
-**URL**: https://lovable.dev/projects/df2fbc06-31fb-464f-81c5-11e7d3378f4b
-
-## How can I edit this code?
-
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/df2fbc06-31fb-464f-81c5-11e7d3378f4b) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+5. Start development server:
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+6. Open [http://localhost:5173](http://localhost:5173)
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## 📚 Documentation
 
-**Use GitHub Codespaces**
+- [Features Guide](docs/FEATURES.md) - Complete feature list
+- [Deployment Guide](docs/DEPLOYMENT.md) - Deploy to Vercel
+- [Database Setup](DATABASE_SETUP_GUIDE.md) - Database configuration
+- [Development Roadmap](DEVELOPMENT_ROADMAP.md) - Future plans
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## 🏗️ Tech Stack
 
-## Can I deploy this project?
+### Frontend
+- **React 18** - UI framework
+- **TypeScript** - Type safety
+- **Vite** - Build tool
+- **TailwindCSS** - Styling
+- **Shadcn/ui** - Component library
+- **React Router** - Navigation
 
-Simply open [Lovable](https://lovable.dev/projects/df2fbc06-31fb-464f-81c5-11e7d3378f4b) and click on Share -> Publish.
+### Backend
+- **Supabase** - Backend as a service
+- **PostgreSQL** - Database
+- **Real-time** - WebSocket subscriptions
+- **Row Level Security** - Data protection
 
-## Can I connect a custom domain to my Lovable project?
+## 🎮 Rank System
 
-Yes, you can!
+| Rank | XP Required | Benefits |
+|------|-------------|----------|
+| Peasant | 0 | Basic access |
+| Citizen | 500 | More avatars |
+| Knight | 1,500 | Knight channels |
+| Baron | 3,000 | Noble status |
+| Earl | 5,000 | VIP access |
+| Duke | 8,000 | Royal channels |
+| Prince | 12,000 | Elite status |
+| King | 20,000 | Supreme access |
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## 🛠️ Development
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+### Available Scripts
+
+```bash
+# Development
+npm run dev          # Start dev server
+npm run build        # Build for production
+npm run preview      # Preview production build
+npm run lint         # Run ESLint
+
+# Deployment
+vercel               # Deploy to Vercel
+vercel --prod        # Deploy to production
+```
+
+### Project Structure
+
+```
+royal-kingdom-chat/
+├── src/
+│   ├── components/      # React components
+│   ├── hooks/          # Custom React hooks
+│   ├── pages/          # Page components
+│   ├── types/          # TypeScript types
+│   ├── utils/          # Utility functions
+│   └── integrations/   # Supabase integration
+├── supabase/
+│   └── migrations/     # Database migrations
+├── docs/              # Documentation
+├── public/            # Static assets
+└── README.md
+```
+
+## 🚢 Deployment
+
+### Deploy to Vercel
+
+1. Push code to GitHub
+2. Import project in Vercel
+3. Add environment variables
+4. Deploy
+
+See [Deployment Guide](docs/DEPLOYMENT.md) for detailed instructions.
+
+### Environment Variables
+
+Required for production:
+- `VITE_SUPABASE_URL` - Your Supabase project URL
+- `VITE_SUPABASE_ANON_KEY` - Your Supabase anon key
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 📝 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## 🙏 Acknowledgments
+
+- [Supabase](https://supabase.com) - Backend infrastructure
+- [Shadcn/ui](https://ui.shadcn.com) - UI components
+- [DiceBear](https://dicebear.com) - Avatar generation
+- [Lucide](https://lucide.dev) - Icons
+
+## 📧 Contact
+
+For questions or support, please open an issue on GitHub.
+
+## 🗺️ Roadmap
+
+See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for planned features and improvements.
+
+### Coming Soon
+- XP earning and rank progression
+- Royal Decrees system
+- Quest board and achievements
+- Enhanced notifications
+- User search and discovery
 
 ---
 
-*Enter the kingdom, claim your throne, and chat like royalty!* 👑
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+**Built with ❤️ for the Kingdom**

@@ -51,6 +51,7 @@ const Auth = () => {
         });
         
         if (error) {
+          console.error('Login error:', error);
           toast.error(error.message);
         } else {
           toast.success("Welcome back to the kingdom!");
@@ -70,13 +71,25 @@ const Auth = () => {
         });
         
         if (error) {
+          console.error('Signup error:', error);
           toast.error(error.message);
         } else {
           toast.success("Welcome to the kingdom! Please check your email to confirm your account.");
         }
       }
     } catch (error) {
-      toast.error("An unexpected error occurred");
+      console.error('Auth error:', error);
+      
+      // More specific error messages
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        toast.error("Cannot connect to server. Please check your internet connection and try again.");
+        console.error('💡 Troubleshooting tips:');
+        console.error('1. Restart your dev server: npm run dev');
+        console.error('2. Check if Supabase project is active');
+        console.error('3. Verify .env file has correct credentials');
+      } else {
+        toast.error("An unexpected error occurred");
+      }
     } finally {
       setLoading(false);
     }

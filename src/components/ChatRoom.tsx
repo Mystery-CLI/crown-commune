@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Send, Crown, Users, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/hooks/useSettings";
 
 interface ChatRoomProps {
   channel: ChatChannel;
@@ -48,6 +49,8 @@ export function ChatRoom({
   const [isDecreeMode, setIsDecreeMode] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout>();
+  const previousMessageCountRef = useRef(messages.length);
+  const { settings } = useSettings();
 
   const canSendDecree = currentUser.isVip && currentUser.decreeCount < currentUser.maxDecrees;
   const isVipChannel = channel.type === 'vip' || channel.type === 'exclusive';
@@ -55,6 +58,43 @@ export function ChatRoom({
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Play sound when new message arrives
+  useEffect(() => {
+    if (settings.soundEnabled && messages.length > previousMessageCountRef.current) {
+      const newMessage = messages[messages.length - 1];
+      // Don't play sound for own messages
+      if (newMessage.author.id !== currentUser.id) {
+        playMessageSound();
+      }
+    }
+    previousMessageCountRef.current = messages.length;
+  }, [messages, settings.soundEnabled, currentUser.id]);
+
+  const playMessageSound = () => {
+    try {
+      // Create a simple notification sound using Web Audio API
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.frequency.value = 800;
+      oscillator.type = 'sine';
+      
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+      
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.1);
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.error('Error playing sound:', error);
+      }
+    }
+  };
 
   const handleTyping = () => {
     if (!onStartTyping) return;

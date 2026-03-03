@@ -1,7 +1,12 @@
-import { ChatChannel, User } from "@/types";
+import { ChatChannel, User as UserType } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RankBadge } from "./RankBadge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { MedievalAvatar, getAvatarType } from "./MedievalAvatar";
+import { Link } from "react-router-dom";
+import { ProfileViewModal } from "./ProfileViewModal";
+import { PrivateMessagesModal } from "./PrivateMessagesModal";
 import { 
   Crown, 
   Shield, 
@@ -12,16 +17,19 @@ import {
   LogOut,
   Plus,
   Menu,
-  X
+  X,
+  User,
+  Mail
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
 import { PetitionsModal } from "./PetitionsModal";
 import { SettingsModal } from "./SettingsModal";
+import { usePrivateMessages } from "@/hooks/usePrivateMessages";
 
 interface SidebarProps {
-  currentUser: User;
+  currentUser: UserType;
   channels: ChatChannel[];
   activeChannelId: string;
   onChannelSelect: (channelId: string) => void;
@@ -40,12 +48,23 @@ export function Sidebar({
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isPetitionsOpen, setIsPetitionsOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [isPrivateMessagesOpen, setIsPrivateMessagesOpen] = useState(false);
+  const [initialMessagePartnerId, setInitialMessagePartnerId] = useState<string | undefined>();
+  
+  // Get unread message count
+  const { totalUnreadCount } = usePrivateMessages(currentUser.id);
   
   const handleChannelSelect = (channelId: string) => {
     onChannelSelect(channelId);
     if (isMobile) {
       setIsOpen(false);
     }
+  };
+
+  const handleSendMessage = (userId: string) => {
+    setInitialMessagePartnerId(userId);
+    setIsPrivateMessagesOpen(true);
   };
   // Categorize channels by purpose and access level
   const publicChannels = channels.filter(c => c.type === 'public' && c.minRankLevel <= 2);
@@ -98,10 +117,13 @@ export function Sidebar({
       
       {/* User Profile */}
       {!isCollapsed && (
-        <div className="p-4 border-b border-sidebar-border bg-throne-gradient">
+        <button
+          onClick={() => setShowProfileModal(true)}
+          className="w-full p-4 border-b border-sidebar-border bg-throne-gradient hover:bg-throne-gradient/80 transition-colors text-left"
+        >
           <div className="space-y-3">
             <div className="text-center">
-              <h2 className="font-display font-semibold text-base">
+              <h2 className="font-display font-semibold text-base hover:text-primary transition-colors">
                 {currentUser.username}
               </h2>
             </div>
@@ -120,18 +142,27 @@ export function Sidebar({
               </div>
             )}
           </div>
-        </div>
+        </button>
       )}
       
       {/* Collapsed user indicator */}
       {isCollapsed && (
-        <div className="p-2 border-b border-sidebar-border bg-throne-gradient">
-          <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center mx-auto">
-            <span className="text-primary font-bold text-sm">
-              {currentUser.username.charAt(0).toUpperCase()}
-            </span>
-          </div>
-        </div>
+        <button
+          onClick={() => setShowProfileModal(true)}
+          className="w-full p-2 border-b border-sidebar-border bg-throne-gradient hover:bg-throne-gradient/80 transition-colors"
+        >
+          {getAvatarType(currentUser.avatar) ? (
+            <div className="w-10 h-10 rounded-full overflow-hidden mx-auto">
+              <MedievalAvatar type={getAvatarType(currentUser.avatar)!} />
+            </div>
+          ) : (
+            <Avatar className="w-10 h-10 mx-auto">
+              <AvatarFallback className="font-display bg-gradient-to-br from-primary/30 to-accent/30">
+                {currentUser.username.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          )}
+        </button>
       )}
 
       {/* Navigation */}
@@ -353,6 +384,46 @@ export function Sidebar({
         "border-t border-sidebar-border space-y-2",
         isCollapsed ? "p-2" : "p-4"
       )}>
+        <Link to="/profile">
+          <Button 
+            variant="ghost" 
+            className={cn(
+              "w-full gap-3",
+              isCollapsed ? "justify-center p-2" : "justify-start"
+            )}
+            size="sm"
+            title={isCollapsed ? "Profile" : undefined}
+          >
+            <User className="w-4 h-4" />
+            {!isCollapsed && "Profile"}
+          </Button>
+        </Link>
+        
+        <Button 
+          variant="ghost" 
+          className={cn(
+            "w-full gap-3 relative",
+            isCollapsed ? "justify-center p-2" : "justify-start"
+          )}
+          size="sm"
+          onClick={() => setIsPrivateMessagesOpen(true)}
+          title={isCollapsed ? "Private Messages" : undefined}
+        >
+          <Mail className="w-4 h-4" />
+          {!isCollapsed && "Private Messages"}
+          {totalUnreadCount > 0 && (
+            <Badge 
+              variant="destructive" 
+              className={cn(
+                "text-xs h-5 min-w-5 flex items-center justify-center",
+                isCollapsed ? "absolute -top-1 -right-1" : "ml-auto"
+              )}
+            >
+              {totalUnreadCount}
+            </Badge>
+          )}
+        </Button>
+        
         <Button 
           variant="ghost" 
           className={cn(
@@ -452,6 +523,22 @@ export function Sidebar({
       <SettingsModal 
         isOpen={isSettingsOpen} 
         onClose={() => setIsSettingsOpen(false)} 
+      />
+      <ProfileViewModal
+        userId={currentUser.id}
+        isOpen={showProfileModal}
+        onClose={() => setShowProfileModal(false)}
+        isOwnProfile={true}
+        onSendMessage={handleSendMessage}
+      />
+      <PrivateMessagesModal
+        isOpen={isPrivateMessagesOpen}
+        onClose={() => {
+          setIsPrivateMessagesOpen(false);
+          setInitialMessagePartnerId(undefined);
+        }}
+        userId={currentUser.id}
+        initialPartnerId={initialMessagePartnerId}
       />
     </>
   );

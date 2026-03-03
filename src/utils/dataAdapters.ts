@@ -12,6 +12,7 @@ interface DbProfile {
   remaining_decrees: number;
   created_at: string;
   updated_at: string;
+  avatar_url?: string | null;
 }
 
 interface DbChannel {
@@ -37,6 +38,7 @@ interface DbMessage {
     username: string;
     rank: string;
     is_vip: boolean;
+    avatar_url?: string | null;
   };
 }
 
@@ -46,6 +48,7 @@ export const profileToUser = (profile: DbProfile): User => {
   return {
     id: profile.user_id,
     username: profile.username,
+    avatar: profile.avatar_url || undefined,
     rank,
     xp: profile.xp,
     isVip: profile.is_vip,
@@ -55,7 +58,7 @@ export const profileToUser = (profile: DbProfile): User => {
   };
 };
 
-export const channelToChatChannel = (channel: DbChannel): ChatChannel => {
+export const channelToChatChannel = (channel: DbChannel, onlineUserCount?: number): ChatChannel => {
   const getChannelType = (dbType: string, minRankLevel: number): 'public' | 'vip' | 'exclusive' => {
     // Check for exclusive royal channels first
     if (minRankLevel >= 7 || dbType === 'exclusive') return 'exclusive';
@@ -73,13 +76,15 @@ export const channelToChatChannel = (channel: DbChannel): ChatChannel => {
     description: channel.description || "",
     type: getChannelType(channel.type, channel.min_rank_level),
     minRankLevel: channel.min_rank_level,
-    memberCount: 50 // Mock member count for now
+    memberCount: onlineUserCount || 0 // Use provided online user count or default to 0
   };
 };
 
 export const messageToComponentMessage = (message: DbMessage): ComponentMessage => {
-  const rank = message.profiles?.rank ? 
-    RANKS[message.profiles.rank.toLowerCase() as keyof typeof RANKS] || RANKS.peasant : 
+  // Type-safe profile extraction
+  const profileData = message.profiles as { username: string; rank: string; is_vip: boolean; avatar_url?: string | null } | undefined;
+  const rank = profileData?.rank ? 
+    RANKS[profileData.rank.toLowerCase() as keyof typeof RANKS] || RANKS.peasant : 
     RANKS.peasant;
 
   return {
@@ -87,10 +92,11 @@ export const messageToComponentMessage = (message: DbMessage): ComponentMessage 
     authorId: message.user_id,
     author: {
       id: message.user_id,
-      username: message.profiles?.username || "Unknown User",
+      username: profileData?.username || "Unknown User",
+      avatar: profileData?.avatar_url || null,
       rank,
       xp: 0, // Not available in message query
-      isVip: message.profiles?.is_vip || false,
+      isVip: profileData?.is_vip || false,
       decreeCount: 3, // Not available in message query
       maxDecrees: 3,
       joinedAt: new Date()

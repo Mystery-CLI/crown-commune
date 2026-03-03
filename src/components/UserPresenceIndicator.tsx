@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/hooks/useSettings";
 
 interface UserPresenceIndicatorProps {
   status: 'online' | 'away' | 'busy' | 'offline';
@@ -12,6 +13,10 @@ export function UserPresenceIndicator({
   className, 
   showText = false 
 }: UserPresenceIndicatorProps) {
+  const { settings } = useSettings();
+
+  // Don't show presence if disabled in settings
+  if (!settings.showOnlineStatus) return null;
   const getStatusColor = () => {
     switch (status) {
       case 'online':

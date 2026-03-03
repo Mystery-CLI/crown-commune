@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MessageReactions } from "./MessageReactions";
 import { UserPresenceIndicator } from "./UserPresenceIndicator";
+import { ProfileViewModal } from "./ProfileViewModal";
+import { MedievalAvatar, getAvatarType } from "./MedievalAvatar";
 import { Crown, Pin, Edit, Trash, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
-import coatOfArms from "@/assets/coat-of-arms.png";
 
 interface ChatMessageProps {
   message: Message;
@@ -39,6 +40,7 @@ export function ChatMessage({
 }: ChatMessageProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   
   const isVip = message.author.isVip;
   const isDecree = message.isDecree;
@@ -69,33 +71,52 @@ export function ChatMessage({
   }
 
   return (
-    <div className={cn(
-      "flex gap-3 p-4 rounded-lg transition-all hover:bg-muted/50 group",
-      isDecree && "vip-exclusive border border-primary/50 shadow-royal",
-      isPinned && "bg-accent/20 border-l-4 border-primary",
-      className
-    )}>
-      <div className="relative">
-        <Avatar className={cn("w-10 h-10", isVip && "ring-2 ring-primary/50")}>
-          <AvatarImage src={message.author.avatar || coatOfArms} />
-          <AvatarFallback className="font-display">
-            {message.author.username.slice(0, 2).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <UserPresenceIndicator 
-          status={isUserOnline ? 'online' : 'offline'}
-          className="absolute -bottom-1 -right-1"
-        />
-      </div>
+    <>
+      <div className={cn(
+        "flex gap-3 p-4 rounded-lg transition-all hover:bg-muted/50 group",
+        isDecree && "vip-exclusive border border-primary/50 shadow-royal",
+        isPinned && "bg-accent/20 border-l-4 border-primary",
+        className
+      )}>
+        <button 
+          onClick={() => setShowProfileModal(true)}
+          className="relative hover:opacity-80 transition-opacity"
+        >
+          {getAvatarType(message.author.avatar) ? (
+            <div className={cn(
+              "w-10 h-10 rounded-full overflow-hidden cursor-pointer",
+              isVip && "ring-2 ring-primary/50"
+            )}>
+              <MedievalAvatar type={getAvatarType(message.author.avatar)!} />
+            </div>
+          ) : (
+            <Avatar className={cn(
+              "w-10 h-10 cursor-pointer",
+              isVip && "ring-2 ring-primary/50"
+            )}>
+              <AvatarImage src={message.author.avatar} alt={message.author.username} />
+              <AvatarFallback className="font-display bg-gradient-to-br from-primary/30 to-accent/30">
+                {message.author.username.slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          )}
+          <UserPresenceIndicator 
+            status={isUserOnline ? 'online' : 'offline'}
+            className="absolute -bottom-1 -right-1"
+          />
+        </button>
 
-      <div className="flex-1 min-w-0 space-y-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className={cn(
-            "font-display font-semibold",
-            isVip && "text-primary"
-          )}>
-            {message.author.username}
-          </span>
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setShowProfileModal(true)}
+              className={cn(
+                "font-display font-semibold hover:underline cursor-pointer",
+                isVip && "text-primary"
+              )}
+            >
+              {message.author.username}
+            </button>
           
           <RankBadge user={message.author} />
           
@@ -208,5 +229,14 @@ export function ChatMessage({
         )}
       </div>
     </div>
+
+    {/* Profile View Modal */}
+    <ProfileViewModal
+      userId={message.author.id}
+      isOpen={showProfileModal}
+      onClose={() => setShowProfileModal(false)}
+      isOwnProfile={isOwn}
+    />
+  </>
   );
 }

@@ -147,6 +147,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
+          bio: string | null
           created_at: string
           id: string
           is_vip: boolean
@@ -158,6 +160,8 @@ export type Database = {
           xp: number
         }
         Insert: {
+          avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           id?: string
           is_vip?: boolean
@@ -169,6 +173,8 @@ export type Database = {
           xp?: number
         }
         Update: {
+          avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           id?: string
           is_vip?: boolean

@@ -8,7 +8,82 @@
 
 @layer base {
   :root {
-    /* Medieval Color Palette */
+    /* Light Theme - Medieval Parchment */
+    --background: 45 40% 95%;
+    --foreground: 16 20% 15%;
+
+    --card: 45 35% 98%;
+    --card-foreground: 16 20% 15%;
+
+    --popover: 45 35% 98%;
+    --popover-foreground: 16 20% 15%;
+
+    /* Royal Gold Primary */
+    --primary: 45 90% 45%;
+    --primary-foreground: 45 100% 98%;
+    --primary-glow: 45 100% 60%;
+
+    /* Royal Blue Secondary */
+    --secondary: 220 50% 85%;
+    --secondary-foreground: 220 50% 15%;
+
+    /* Muted Stone */
+    --muted: 35 20% 88%;
+    --muted-foreground: 16 15% 40%;
+
+    /* Noble Purple Accent */
+    --accent: 260 50% 90%;
+    --accent-foreground: 260 60% 25%;
+
+    /* Royal Red Destructive */
+    --destructive: 0 75% 50%;
+    --destructive-foreground: 45 100% 98%;
+
+    --border: 35 20% 80%;
+    --input: 35 20% 92%;
+    --ring: 45 90% 45%;
+
+    --radius: 0.75rem;
+
+    /* Medieval Gradients */
+    --gradient-royal: linear-gradient(135deg, hsl(45 90% 45%), hsl(35 90% 40%));
+    --gradient-noble: linear-gradient(135deg, hsl(260 50% 60%), hsl(240 60% 65%));
+    --gradient-throne: linear-gradient(180deg, hsl(45 35% 95%), hsl(35 30% 90%));
+    --gradient-parchment: linear-gradient(180deg, hsl(45 40% 95%), hsl(35 35% 88%));
+
+    /* Shadows */
+    --shadow-royal: 0 10px 40px -10px hsl(45 90% 45% / 0.3);
+    --shadow-noble: 0 8px 32px -8px hsl(260 50% 60% / 0.2);
+    --shadow-elegant: 0 4px 20px -4px hsl(16 20% 15% / 0.15);
+
+    /* Animations */
+    --transition-royal: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-glow: all 0.3s ease-in-out;
+
+    /* Sidebar (VIP Areas) */
+    --sidebar-background: 45 30% 92%;
+    --sidebar-foreground: 16 20% 15%;
+    --sidebar-primary: 45 90% 45%;
+    --sidebar-primary-foreground: 45 100% 98%;
+    --sidebar-accent: 35 20% 85%;
+    --sidebar-accent-foreground: 16 20% 15%;
+    --sidebar-border: 35 20% 75%;
+    --sidebar-ring: 45 90% 45%;
+
+    /* VIP Ranks Colors */
+    --rank-peasant: 30 20% 50%;
+    --rank-citizen: 35 30% 55%;
+    --rank-knight: 200 50% 55%;
+    --rank-baron: 260 50% 55%;
+    --rank-earl: 45 85% 55%;
+    --rank-marquis: 280 75% 60%;
+    --rank-duke: 260 85% 65%;
+    --rank-prince: 300 90% 70%;
+    --rank-king: 15 95% 60%;
+  }
+
+  .dark {
+    /* Dark Theme - Medieval Night */
     --background: 16 20% 8%;
     --foreground: 45 100% 85%;
 
@@ -43,8 +118,6 @@
     --input: 20 15% 18%;
     --ring: 45 100% 55%;
 
-    --radius: 0.75rem;
-
     /* Medieval Gradients */
     --gradient-royal: linear-gradient(135deg, hsl(45 100% 55%), hsl(35 100% 50%));
     --gradient-noble: linear-gradient(135deg, hsl(260 60% 45%), hsl(240 70% 55%));
@@ -55,10 +128,6 @@
     --shadow-royal: 0 10px 40px -10px hsl(45 100% 55% / 0.4);
     --shadow-noble: 0 8px 32px -8px hsl(260 60% 45% / 0.3);
     --shadow-elegant: 0 4px 20px -4px hsl(16 20% 8% / 0.8);
-
-    /* Animations */
-    --transition-royal: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-glow: all 0.3s ease-in-out;
 
     /* Sidebar (VIP Areas) */
     --sidebar-background: 16 30% 10%;
@@ -81,9 +150,7 @@
     --rank-prince: 300 85% 75%;
     --rank-king: 15 90% 65%;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
@@ -161,15 +228,5 @@
   .vip-exclusive {
     background: linear-gradient(135deg, hsl(260 60% 45% / 0.1), hsl(45 100% 55% / 0.1));
     border: 1px solid hsl(45 100% 55% / 0.3);
-  }
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-
-  body {
-    @apply bg-background text-foreground;
   }
 }

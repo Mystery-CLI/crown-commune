@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/hooks/useSettings";
 
 interface TypingUser {
   user_id: string;
@@ -11,7 +12,10 @@ interface TypingIndicatorProps {
 }
 
 export function TypingIndicator({ typingUsers, className }: TypingIndicatorProps) {
-  if (typingUsers.length === 0) return null;
+  const { settings } = useSettings();
+
+  // Don't show typing indicators if disabled in settings
+  if (!settings.showTypingIndicators || typingUsers.length === 0) return null;
 
   const getTypingText = () => {
     if (typingUsers.length === 1) {
